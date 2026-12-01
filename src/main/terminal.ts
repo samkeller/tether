@@ -11,7 +11,11 @@ import { Runtime } from './runtime'
 import type { RelayDestination } from './relay'
 import { ManagedService, waitForReady } from './process/managedService'
 import { spawnPty } from './process/nativePty'
-import { createTerminalEndpoint, readTerminalJSON } from './process/terminalEndpoint'
+import {
+  createTerminalEndpoint,
+  readTerminalJSON,
+  resolveSandboxPipe
+} from './process/terminalEndpoint'
 import { getSandboxSupport, sandboxForbiddenPaths, spawnSandboxed } from './sandbox'
 import {
   createSandboxPolicy,
@@ -468,6 +472,8 @@ export class OpenTerminal {
           ready: (signal) =>
             waitForReady(
               async (signal) => {
+                if (sandbox && endpoint.socketPath)
+                  handle.socketPath = await resolveSandboxPipe(endpoint.socketPath)
                 await readTerminalJSON(handle, '/files/cwd', key, signal)
                 const discovery = (await readTerminalJSON(handle, '/api/config', key, signal)) as {
                   features?: Record<string, boolean>

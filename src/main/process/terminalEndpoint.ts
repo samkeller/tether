@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -55,6 +55,25 @@ export async function createTerminalEndpoint({
     await cleanup()
     throw error
   }
+}
+
+const pipeRoot = '\\\\.\\pipe\\'
+const containerPipe = /^Sessions\\\d+\\AppContainerNamedObjects\\S-1-15-2(?:-\d+)+\\([^\\]+)$/
+
+// A Windows ProcessContainer creates `\\.\pipe\LOCAL\<name>` inside its AppContainer
+// namespace, which the host can only open as
+// `\\.\pipe\Sessions\<n>\AppContainerNamedObjects\<SID>\<name>`. The name contains a
+// random UUID. Several matches are rejected; with none the original path is kept, so
+// the readiness check keeps failing until the pipe exists.
+export async function resolveSandboxPipe(socketPath: string): Promise<string> {
+  const prefix = pipeRoot + 'LOCAL\\'
+  if (process.platform !== 'win32' || !socketPath.startsWith(prefix)) return socketPath
+  const name = socketPath.slice(prefix.length)
+  const matches = (await readdir(pipeRoot)).filter(
+    (entry) => containerPipe.exec(entry)?.[1] === name
+  )
+  if (matches.length > 1) throw new Error('Ambiguous sandbox IPC endpoint')
+  return matches.length ? pipeRoot + matches[0] : socketPath
 }
 
 export function readTerminalJSON(
