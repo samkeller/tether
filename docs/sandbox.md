@@ -85,6 +85,8 @@ The Windows policy uses explicit volume-root denials with narrower grants to
 counter implicit application-package access. See Microsoft's
 [filesystem policy and overlap rules](https://github.com/microsoft/mxc/blob/main/docs/schema.md#filesystem-policy).
 Keep the startup checks when updating the SDK or OS support.
+The Windows policy sets `ui.disable: false`.
+With `ui.disable: true`, `user32.dll` initialization fails, which breaks `ctypes` (loaded through `ole32.dll`) and therefore Open Terminal's CLI. The startup check imports `ctypes` to catch a regression. The container still cannot read clipboard contents, inject input, enumerate other applications' windows, or send messages to them. It can create windows on the user's desktop and observe clipboard metadata such as available formats.
 Windows sandbox endpoints use the `LOCAL` named-pipe namespace because ordinary
 names have a [reported ProcessContainer namespace mismatch](https://github.com/microsoft/mxc/issues/1706).
 Host-to-container IPC must pass the startup readiness check before any service is exposed.

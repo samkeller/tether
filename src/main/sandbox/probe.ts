@@ -44,7 +44,10 @@ export async function probeSandbox(
     if (!address || typeof address === 'string')
       throw new SandboxError('Could not verify network isolation.')
     const script = `
-import errno, os, pathlib, socket
+import errno, os, pathlib, socket${
+      // Open Terminal's CLI (Click) needs ctypes, which loads user32 through ole32.
+      process.platform === 'win32' ? ', ctypes' : ''
+    }
 outside = ${JSON.stringify(deniedFile)}
 allowed = pathlib.Path(${JSON.stringify(allowedFile)})
 allowed.write_text('ok')

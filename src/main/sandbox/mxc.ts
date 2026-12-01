@@ -41,7 +41,11 @@ export async function spawnMxc(launch: ServiceLaunch, policy: SandboxPolicy): Pr
       egress: { default: policy.networkAccess ? 'allow' : 'deny' },
       ingress: { default: 'deny', hostLoopback: 'deny' }
     },
-    ui: { disable: true, clipboard: 'none', allowInputInjection: false }
+    // disable: true makes user32.dll initialization fail, so _ctypes (which loads user32
+    // through ole32, and is needed by Click) cannot import. With disable: false, outside
+    // window handles, clipboard reads, and input injection remain blocked, but the
+    // process can create windows on the user's desktop.
+    ui: { disable: false, clipboard: 'none', allowInputInjection: false }
   }
   const support = probe(request)
   if (
